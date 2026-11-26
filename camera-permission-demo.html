@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Camera Permission Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 28px 16px;
+      display: grid; place-items: center;
+      background: #101827; color: #f8fafc;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main {
+      width: min(100%, 520px); padding: 26px;
+      border: 1px solid #334155; border-radius: 20px;
+      background: #172235; box-shadow: 0 18px 55px #0005;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; }
+    p { color: #cbd5e1; }
+    .notice {
+      padding: 13px 15px; border-radius: 12px;
+      background: #203a34; color: #d1fae5; margin: 18px 0;
+    }
+    video {
+      display: block; width: 100%; min-height: 220px;
+      max-height: 420px; object-fit: cover;
+      background: #080d16; border-radius: 14px;
+    }
+    .controls { display: flex; gap: 10px; margin-top: 16px; }
+    button {
+      flex: 1; padding: 13px 16px; border: 0; border-radius: 11px;
+      font: inherit; font-weight: 700; cursor: pointer;
+    }
+    #start { background: #60a5fa; color: #0b1728; }
+    #stop { background: #334155; color: white; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #status { min-height: 1.5em; margin-bottom: 0; }
+    small { display: block; color: #94a3b8; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Camera Permission Demo</h1>
+    <p>This page demonstrates how Android and your browser ask before a website can use your camera.</p>
+    <div class="notice">
+      <strong>Privacy:</strong> The camera preview stays in this browser tab.
+      This demo does not record, save, upload, or transmit video.
+    </div>
+    <video id="preview" autoplay playsinline muted></video>
+    <div class="controls">
+      <button id="start" type="button">Start camera</button>
+      <button id="stop" type="button" disabled>Stop camera</button>
+    </div>
+    <p id="status" role="status">Camera is off. Press “Start camera” only if you want to test it.</p>
+    <small>No Flipper Zero is needed. Camera access requires your explicit browser permission and a secure HTTPS page.</small>
+  </main>
+  <script>
+    const video = document.getElementById('preview');
+    const start = document.getElementById('start');
+    const stop = document.getElementById('stop');
+    const status = document.getElementById('status');
+    let stream = null;
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      start.disabled = false;
+      stop.disabled = true;
+      status.textContent = 'Camera is off.';
+    }
+
+    start.addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = 'Camera access is unavailable. Open this page in Chrome using HTTPS.';
+        return;
+      }
+      start.disabled = true;
+      status.textContent = 'Waiting for your camera permission…';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+        stop.disabled = false;
+        status.textContent = 'Camera preview is on. Nothing is being recorded or sent.';
+      } catch (error) {
+        start.disabled = false;
+        status.textContent = error.name === 'NotAllowedError'
+          ? 'Permission was denied. No camera preview is running.'
+          : 'Could not start the camera: ' + error.name;
+      }
+    });
+
+    stop.addEventListener('click', stopCamera);
+    window.addEventListener('pagehide', stopCamera);
+  </script>
+</body>
+</html>
